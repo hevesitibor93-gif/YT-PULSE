@@ -1,0 +1,44 @@
+name: Generate YT PULSE signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate private release keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/yt-pulse-key"
+          STORE_PASS="$(openssl rand -base64  thirty 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c 32)"
+          KEY_PASS="$STORE_PASS"
+          ALIAS="ytpulse-release"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/yt-pulse-key/yt-pulse-release.jks" \
+            -storetype JKS \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias "$ALIAS" \
+            -keyalg RSA -keysize 3072 -validity 10000 \
+            -dname "CN=YT PULSE, OU=Android, O=YT PULSE, L=Unknown, ST=Unknown, C=DE"
+          printf '%s\n' \
+            "KEYSTORE_PASSWORD=$STORE_PASS" \
+            "KEY_ALIAS=$ALIAS" \
+            "KEY_PASSWORD=$KEY_PASS" \
+            > "$RUNNER_TEMP/yt-pulse-key/credentials.txt"
+          base64 -w 0 "$RUNNER_TEMP/yt-pulse-key/yt-pulse-release.jks" \
+            > "$RUNNER_TEMP/yt-pulse-key/keystore-base64.txt"
+      - name: Upload private signing material
+        uses: actions/upload-artifact@v4
+        with:
+          name: YT-PULSE-SIGNING-KEY
+          path: |
+            ${{ runner.temp }}/yt-pulse-key/yt-pulse-release.jks
+            ${{ runner.temp }}/yt-pulse-key/credentials.txt
+            ${{ runner.temp }}/yt-pulse-key/keystore-base64.txt
+          retention-days: 1
