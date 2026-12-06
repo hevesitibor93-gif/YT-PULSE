@@ -24,6 +24,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Test PULSE DSP
+        run: gradle :pulse-engine:testDebugUnitTest
+
       - name: Prepare signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.AURIX_KEYSTORE_BASE64 }}
