@@ -197,7 +197,7 @@ class PulseProcessor {
             val omega = (2.0 * Math.PI * frequency / sampleRate).toFloat()
             val cosine = kotlin.math.cos(omega)
             val sine = kotlin.math.sin(omega)
-            val alpha = sine / 2f * kotlin.math.sqrt(2f * a)
+            val alpha = sine / 2f * kotlin.math.sqrt(2f)
             val beta = 2f * kotlin.math.sqrt(a) * alpha
             normalize(
                 a * ((a + 1f) - (a - 1f) * cosine + beta),
