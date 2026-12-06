@@ -98,7 +98,7 @@ class PulseProcessor {
                 var value = samples[frame + channel] * gain * compressorGain
                 val channelFilters = filters[channel]
                 for (filter in channelFilters) value = filter.process(value)
-                samples[frame + channel] = value.coerceIn(-ceiling, ceiling)
+                samples[frame + channel] = softClip(value, ceiling)
             }
             frame += channelCount
         }
@@ -158,6 +158,16 @@ class PulseProcessor {
 
     private fun dbToLinear(db: Float): Float =
         Math.pow(10.0, (db / 20f).toDouble()).toFloat()
+
+    /** Smooth peak control: leaves normal levels untouched and rounds only peaks above the knee. */
+    private fun softClip(sample: Float, ceiling: Float): Float {
+        val magnitude = kotlin.math.abs(sample)
+        val knee = ceiling * 0.85f
+        if (magnitude <= knee) return sample
+        val headroom = ceiling - knee
+        val shaped = knee + headroom * kotlin.math.tanh((magnitude - knee) / headroom)
+        return kotlin.math.sign(sample) * shaped
+    }
 
     /** Direct Form II Transposed biquad; one instance is maintained per channel. */
     private class Biquad {
